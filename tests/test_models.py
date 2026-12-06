@@ -101,6 +101,75 @@ class TestProductModel(unittest.TestCase):
         self.assertEqual(new_product.available, product.available)
         self.assertEqual(new_product.category, product.category)
 
-    #
-    # ADD YOUR TEST CASES HERE
-    #
+ 
+    def test_read_a_product(self):
+        """It should Read a Product"""
+        product = ProductFactory()
+        product.create()
+
+        found = Product.find(product.id)
+
+        self.assertIsNotNone(found)
+        self.assertEqual(found.id, product.id)
+        self.assertEqual(found.name, product.name)
+
+    def test_update_a_product(self):
+        """It should Update a Product"""
+        product = ProductFactory()
+        product.create()
+
+        product.name = "Updated Product"
+        product.update()
+
+        found = Product.find(product.id)
+        self.assertEqual(found.name, "Updated Product")
+
+    def test_delete_a_product(self):
+        """It should Delete a Product"""
+        product = ProductFactory()
+        product.create()
+
+        product_id = product.id
+        product.delete()
+
+        self.assertIsNone(Product.find(product_id))
+
+    def test_list_all_products(self):
+        """It should List All Products"""
+        for _ in range(3):
+            ProductFactory().create()
+
+        products = Product.all()
+
+        self.assertEqual(len(products), 3)
+
+    def test_find_by_name(self):
+        """It should Find Products by Name"""
+        product = ProductFactory(name="Test Product")
+        product.create()
+
+        found = Product.find_by_name("Test Product").all()
+
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0].name, "Test Product")
+
+    def test_find_by_category(self):
+        """It should Find Products by Category"""
+        product = ProductFactory(category=Category.FOOD)
+        product.create()
+
+        found = Product.find_by_category(Category.FOOD).all()
+
+        self.assertGreaterEqual(len(found), 1)
+        self.assertEqual(found[0].category, Category.FOOD)
+
+    def test_find_by_availability(self):
+        """It should Find Products by Availability"""
+        product = ProductFactory(available=True)
+        product.create()
+
+        found = Product.find_by_availability(True).all()
+
+        self.assertGreaterEqual(len(found), 1)
+        self.assertTrue(found[0].available)
+
