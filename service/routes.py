@@ -20,7 +20,7 @@ Product Store Service with UI
 """
 from flask import jsonify, request, abort
 from flask import url_for  # noqa: F401 pylint: disable=unused-import
-from service.models import Product
+from service.models import Product, Category
 from service.common import status  # HTTP Status Codes
 from . import app
 
@@ -90,7 +90,7 @@ def create_products():
     # Uncomment this line of code once you implement READ A PRODUCT
     #
     # location_url = url_for("get_products", product_id=product.id, _external=True)
-    location_url = "/"  # delete once READ is implemented
+    location_url = url_for("get_products", product_id=product.id, _external=True)
     return jsonify(message), status.HTTP_201_CREATED, {"Location": location_url}
 
 
@@ -98,31 +98,67 @@ def create_products():
 # L I S T   A L L   P R O D U C T S
 ######################################################################
 
-#
-# PLACE YOUR CODE TO LIST ALL PRODUCTS HERE
-#
+@app.route("/products", methods=["GET"])
+def list_products():
+    products = Product.all()
+
+    if "name" in request.args:
+        products = Product.find_by_name(request.args.get("name"))
+
+    if "category" in request.args:
+        category = Category[request.args.get("category").upper()]
+        products = Product.find_by_category(category)
+
+    if "available" in request.args:
+        available = request.args.get("available").lower() == "true"
+        products = Product.find_by_availability(available)
+
+    results = [product.serialize() for product in products]
+    return jsonify(results), status.HTTP_200_OK
 
 ######################################################################
 # R E A D   A   P R O D U C T
 ######################################################################
 
-#
-# PLACE YOUR CODE HERE TO READ A PRODUCT
-#
+@app.route("/products/<int:product_id>", methods=["GET"])
+def get_products(product_id):
+    product = Product.find(product_id)
+
+    if product is None:
+        abort(status.HTTP_404_NOT_FOUND, "Product not found")
+
+    return jsonify(product.serialize()), status.HTTP_200_OK
 
 ######################################################################
 # U P D A T E   A   P R O D U C T
 ######################################################################
 
-#
-# PLACE YOUR CODE TO UPDATE A PRODUCT HERE
-#
+@app.route("/products/<int:product_id>", methods=["PUT"])
+def update_product(product_id):
+    check_content_type("application/json")
+
+    product = Product.find(product_id)
+
+    if product is None:
+        abort(status.HTTP_404_NOT_FOUND, "Product not found")
+
+    product.deserialize(request.get_json())
+    product.update()
+
+    return jsonify(product.serialize()), status.HTTP_200_OK
 
 ######################################################################
 # D E L E T E   A   P R O D U C T
 ######################################################################
 
 
-#
-# PLACE YOUR CODE TO DELETE A PRODUCT HERE
-#
+@app.route("/products/<int:product_id>", methods=["DELETE"])
+def delete_product(product_id):
+    product = Product.find(product_id)
+
+    if product is None:
+        abort(status.HTTP_404_NOT_FOUND, "Product not found")
+
+    product.delete()
+
+    return "", status.HTTP_204_NO_CONTENT
